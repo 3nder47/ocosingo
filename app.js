@@ -1,4 +1,4 @@
-const APP_VERSION='14.8';const APP_BUILD='22/11/2026 11:48';
+const APP_VERSION='14.8.1';const APP_BUILD='22/11/2026 12:15';
 /* Kiosko · lógica de la app. El markup vive en index.html y los estilos en styles.css.
    Este archivo debe cargarse después de config.js (OC_CONFIG). */
 

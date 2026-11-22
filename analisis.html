@@ -5,12 +5,12 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#1D9E75">
 <title>Kiosko · Resumen</title>
-<script src="definitiva.js?v=14.8"></script>
+<script src="definitiva.js?v=14.8.1"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="ui.css?v=6">
-<link rel="stylesheet" href="panel-v3.css?v=14.8">
+<link rel="stylesheet" href="panel-v3.css?v=14.8.1">
 <script>(function(){try{var t=localStorage.getItem("kn-kiosko:tema");if(t)document.documentElement.setAttribute("data-theme",t);}catch(e){}})();</script>
 </head>
 <body>
@@ -164,7 +164,7 @@
 
 <div class="modal" id="mo"><div class="modal-box" id="mo-in"></div></div>
 
-<script src="config-worker.js?v=14.8"></script>
+<script src="config-worker.js?v=14.8.1"></script>
 <script>
 (function(){
 "use strict";
@@ -959,9 +959,9 @@ function estado(){
   var pagado=num($("pagado").value),suma=0,piezas=0;
   filas.forEach(function(f){var q=Math.max(0,Math.round(num(f.q.value)));suma+=num(f.costo.value)*q;piezas+=q;});
   var listo=suma>0&&pagado>0&&completas().length===filas.length&&piezas>0&&!(K.altaColor&&K.altaColor.faltaColor());
-  $("b-alta").disabled=enviando;$("b-alta").classList.toggle("incompleto",!listo);
+  $("b-alta").disabled=enviando||altaOK;$("b-alta").classList.toggle("incompleto",!listo);
   $("abot-v").textContent=piezas+(piezas===1?" pieza":" piezas");
-  $("abot-s").textContent=listo?"Se crea una fila por pieza":(suma<=0?"Captura un producto con su costo":pagado<=0?"Falta el cargo de tu tarjeta":(K.altaColor&&K.altaColor.faltaColor())?"Falta elegir el color de un modelo":"Falta nombre o categoría en alguno");
+  $("b-alta").textContent=enviando?"Guardando…":altaOK?"Dado de alta":"Dar de alta";$("b-alta").classList.toggle("enviando",enviando);if(!enviando&&!altaOK)$("abot-s").textContent=listo?"Se crea una fila por pieza":(suma<=0?"Captura un producto con su costo":pagado<=0?"Falta el cargo de tu tarjeta":(K.altaColor&&K.altaColor.faltaColor())?"Falta elegir el color de un modelo":"Falta nombre o categoría en alguno");
 }
 function armar(){
   var pagado=num($("pagado").value),suma=0;
@@ -982,12 +982,12 @@ function subirUna(p,intento){
 function subirFotos(){
   var pend=[];filas.forEach(function(f,fi){f.fotos.forEach(function(ft){pend.push({desc:f.desc.value.trim(),archivo:ft.archivo,pid:knPid(f,fi)});});});
   PENDIENTES=[];var ok=0,mal=[],cad=Promise.resolve(),i=0;
-  pend.forEach(function(p){cad=cad.then(function(){i++;$("abot-s").textContent="Subiendo foto "+i+" de "+pend.length+"…";
+  pend.forEach(function(p){cad=cad.then(function(){i++;$("abot-s").textContent="Pedido guardado · subiendo foto "+i+" de "+pend.length+"… No cierres esta página";
     return subirUna(p,1).then(function(bien){if(bien)ok++;else{mal.push(p);PENDIENTES.push(p);}return espera(700);});});});
   return cad.then(function(){return {total:pend.length,ok:ok,mal:mal};});
 }
 $("b-alta").addEventListener("click",function(){
-  if(enviando)return;if(K.altaClaro&&!(K.pedidoIncierto&&K.pedidoIncierto.pedidoID===pedidoID)&&!K.altaClaro.listo())return;enviando=true;estado();$("abot-s").textContent="Escribiendo en tu hoja…";
+  if(enviando)return;if(K.altaClaro&&!(K.pedidoIncierto&&K.pedidoIncierto.pedidoID===pedidoID)&&!K.altaClaro.listo())return;enviando=true;estado();$("abot-s").textContent="Guardando el pedido…";
   var pedido=(K.pedidoIncierto&&K.pedidoIncierto.pedidoID===pedidoID)?K.pedidoIncierto:armar();K.pedidoIncierto=pedido;altaOK=false;
   K.api("altaPedido",null,{pedido:pedido},45000).then(function(r){
     if(!r||!r.success){K.pedidoIncierto=null;var er=new Error((r&&r.error)||"El servidor no pudo dar de alta");er.rechazo=true;throw er;}
@@ -1003,7 +1003,7 @@ $("b-alta").addEventListener("click",function(){
   });
 });
 function resultado(r,fot){
-  enviando=false;
+  enviando=false;$("b-alta").textContent="Dado de alta";
   var sub="Guardado en tu inventario · reparto ×"+(Math.round(r.factor*1000)/1000);
   if(fot.total)sub+=" · "+fot.ok+" de "+fot.total+(fot.total===1?" foto subida":" fotos subidas");
   if(!r.verificado)sub+=" · "+(r.aviso||"revisa la hoja");
@@ -1053,9 +1053,9 @@ function explicarFila(f){
 })();
 </script>
 <script src="cuenta.js?v=1"></script>
-<script src="calcular.js?v=14.8"></script>
-<script src="producto-pc.js?v=14.8"></script>
-<script src="fichas.js?v=14.8"></script>
+<script src="calcular.js?v=14.8.1"></script>
+<script src="producto-pc.js?v=14.8.1"></script>
+<script src="fichas.js?v=14.8.1"></script>
 <script src="alta-claro.js?v=1"></script>
 <script src="colores.js?v=1"></script>
 <script src="alta-colores.js?v=1"></script>

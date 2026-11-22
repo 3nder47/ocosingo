@@ -28,6 +28,7 @@
     '#p-alta .auto-nota{color:var(--verde-ink,#0B6B4D);font-weight:600}',
     '#b-alta.incompleto{opacity:.75}',
     '#p-alta .fecha-chip input{min-width:9.5em}',
+    '#b-alta.enviando{cursor:progress}',
     '#p-alta .dif-fila{font-size:12px;color:var(--tenue,#5f6368);margin-top:6px}',
     '#p-alta .dif-fila.pend{color:var(--rojo-ink,#b42318);font-weight:700}',
     '#aviso-dif{margin-top:12px;padding:12px 14px;border-radius:var(--r-sm,8px);background:#fff4e5;color:#7a3b00;font-size:14px;line-height:1.4}',
@@ -195,12 +196,19 @@
       f.calculo.appendChild(d);
     });
     pintarAviso();
-    if (pend) {
+    if (pend && !($('b-alta') && $('b-alta').disabled)) {
       var b = $('b-alta'), s = $('abot-s');
       if (b) b.classList.add('incompleto');
       if (s) s.textContent = 'Falta confirmar el cargo total';
     }
   }
+
+  // Mientras se envía (el botón solo se deshabilita al enviar), avisar antes de cerrar o recargar la página:
+  // las fotos que falten no se suben.
+  window.addEventListener('beforeunload', function (e) {
+    var b = $('b-alta');
+    if (b && b.disabled && b.textContent === 'Guardando…') { e.preventDefault(); e.returnValue = ''; }
+  });
 
   K.altaClaro = { fila: fila, autoPrecio: autoPrecio, listo: listo, despues: despues };
 })();
