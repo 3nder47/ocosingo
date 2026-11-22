@@ -5,12 +5,12 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#1D9E75">
 <title>Kiosko · Resumen</title>
-<script src="definitiva.js?v=14.6.1"></script>
+<script src="definitiva.js?v=14.8"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="ui.css?v=6">
-<link rel="stylesheet" href="panel-v3.css?v=14.6.1">
+<link rel="stylesheet" href="panel-v3.css?v=14.8">
 <script>(function(){try{var t=localStorage.getItem("kn-kiosko:tema");if(t)document.documentElement.setAttribute("data-theme",t);}catch(e){}})();</script>
 </head>
 <body>
@@ -106,7 +106,7 @@
 
   <section class="pant" id="p-alta">
     <div class="top">
-      <div><h1>Alta de pedido</h1><p>Lo que pagaste afuera, traducido a lo que te cuesta aquí.</p></div>
+      <div><h1>Alta de pedido</h1><p>Calcula el costo por pieza con el total que pagaste.</p></div>
       <label class="chip fecha-chip">Comprado el <input id="fecha" type="date"></label>
     </div>
     <div id="alta-cuerpo">
@@ -164,7 +164,7 @@
 
 <div class="modal" id="mo"><div class="modal-box" id="mo-in"></div></div>
 
-<script src="config-worker.js?v=14.6.1"></script>
+<script src="config-worker.js?v=14.8"></script>
 <script>
 (function(){
 "use strict";
@@ -952,7 +952,7 @@ function calcular(){if(K.altaClaro)K.altaClaro.autoPrecio();
   if(!hay){dp.className="pill blanca";dp.textContent="Sin cargo todavía";fp.textContent="×1.00";$("hero-lb").textContent="Escribe el total del cargo y reparto los costos";}
   else{dp.className="pill "+(dif>=0?"lima":"mango");dp.textContent=(dif>=0?"+":"−")+mx(Math.abs(dif))+(dif>=0?" de más":" de descuento");fp.textContent="×"+factor.toFixed(4);
     $("hero-lb").textContent=(dif>=0?"Los "+mx(Math.abs(dif))+" de más":"Los "+mx(Math.abs(dif))+" de descuento")+" se reparten entre las "+piezas+" piezas, en proporción a lo que costó cada una"+((factor<.6||factor>2.2)?" — ese reparto se ve raro, revisa los datos":"");}
-  estado();
+  estado();if(K.altaClaro&&K.altaClaro.despues)K.altaClaro.despues(suma,pagado,piezas,factor);
 }
 function completas(){return filas.filter(function(f){return f.desc.value.trim()&&f.cat.value.trim()&&num(f.costo.value)>0&&Math.round(num(f.q.value))>0;});}
 function estado(){
@@ -1044,18 +1044,18 @@ function explicarFila(f){
   filas.forEach(function(g){suma+=num(g.costo.value)*Math.max(0,Math.round(num(g.q.value)));});
   var factor=(suma>0&&pagado>0)?pagado/suma:1,cf=r2(costo*factor),precio=f.tocado?num(f.precioVal):a10(cf*MULT),gana=r2(precio+EXTRA-cf-MOTO),entra=precio+EXTRA;
   K.abrirHTML("<h3>"+esc(f.desc.value.trim()||"Este producto")+"</h3><p>Así salen los dos números, con tus cifras de este pedido.</p>"+
-    K.desglose("1 · Cuánto te cuesta de verdad",[{et:"Precio en la plataforma",sub:"ya con promociones",v:costo,signo:"+"},{et:"Su parte de impuestos y envío",sub:"repartida entre las piezas",v:r2(cf-costo),signo:"+"}],{et:"Costo real",sub:"puesto aquí en Ocosingo",v:cf},
-      "Cada peso de mercancía de este pedido te costó <b>"+factor.toFixed(4)+"</b> puesto aquí. Por eso el precio de la plataforma nunca es tu costo.")+
+    K.desglose("1 · Cuánto te cuesta de verdad",[{et:"Precio en la plataforma",sub:"ya con promociones",v:costo,signo:"+"},{et:"Diferencia asignada a esta pieza",sub:"repartida entre las piezas",v:r2(cf-costo),signo:"+"}],{et:"Costo real",sub:"puesto aquí en Ocosingo",v:cf},
+      "Cada peso de mercancía de este pedido te costó <b>"+factor.toFixed(4)+"</b> puesto aquí. "+(Math.abs(factor-1)<0.0001?"En este pedido coinciden el costo y el precio de la plataforma.":"Por eso el costo puesto aquí es distinto al precio de la plataforma."))+
     K.desglose("2 · Cuánto te queda si lo vendes",[{et:"Precio de venta",sub:"lo que te paga el cliente",v:precio,signo:"+"},{et:"Cobro a domicilio",sub:"lo que le cobras por el envío",v:EXTRA,signo:"+"},{et:"Costo del producto",sub:"el de arriba",v:cf,signo:"-"},{et:"Motomandado",sub:"lo que le pagas al repartidor",v:MOTO,signo:"-"}],{et:"Tu ganancia",sub:"esto sí es tuyo",v:gana},
-      "Tu <b>precio piso</b> es "+mx(cf+MOTO)+": debajo de ahí pagas por regalar mercancía."+(entra>0?"<br>Margen = "+mx(gana)+" entre "+mx(entra)+" = "+Math.round(gana/entra*100)+"%":""))+
+      "Tu <b>precio piso</b> es "+mx(cf+MOTO)+": debajo de ahí el precio no cubre tus costos."+(entra>0?"<br>Margen = "+mx(gana)+" entre "+mx(entra)+" = "+Math.round(gana/entra*100)+"%":""))+
     '<div class="acciones"><button class="btn pri" data-cerrar="1">Entendido</button></div>');
 }
 })();
 </script>
 <script src="cuenta.js?v=1"></script>
-<script src="calcular.js?v=14.6.1"></script>
-<script src="producto-pc.js?v=14.6.1"></script>
-<script src="fichas.js?v=14.6.1"></script>
+<script src="calcular.js?v=14.8"></script>
+<script src="producto-pc.js?v=14.8"></script>
+<script src="fichas.js?v=14.8"></script>
 <script src="alta-claro.js?v=1"></script>
 <script src="colores.js?v=1"></script>
 <script src="alta-colores.js?v=1"></script>
