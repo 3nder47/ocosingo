@@ -349,3 +349,10 @@ body{background:var(--kn-bg);color:var(--kn-text);font-family:system-ui,-apple-s
 /* ---------- Rebajas de temporada (14.5) ---------- */
 .kn-antes{text-decoration:line-through;color:var(--kn-muted);font-weight:500;font-size:.85em;margin-left:4px}
 .kn-pill-rebaja{display:inline-block;margin-left:8px;padding:2px 10px;border-radius:999px;background:var(--kn-warning-bg);color:var(--kn-warning);font-size:.75rem;font-weight:700;vertical-align:middle;letter-spacing:.02em}
+
+/* ---------- Categorías en PC (14.9): una sola fila; el resto, en "Ver todas (N)" (Alex y Codex, 2026-12-05) ---------- */
+@media (min-width:700px) and (pointer:fine){
+  #cats{flex-wrap:nowrap;overflow-x:auto}
+  #cats .cat.kn-fuera{display:none}
+  #cats .cat:focus-visible{outline:2px solid var(--kn-action);outline-offset:2px}
+}

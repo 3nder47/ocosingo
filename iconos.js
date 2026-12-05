@@ -159,3 +159,65 @@ abrirCats = function () {
   });
   return r;
 };
+
+// Categorías en PC (14.9, Alex y Codex, 2026-12-05): una sola fila en lugar de cinco. Orden por existencias,
+// "Todas" primero, la seleccionada siempre visible y al final "Ver todas (N)" con el mosaico. Si todas caben, sin
+// el botón. Si ni así cabe, la fila se desliza. El teléfono no cambia (misma condición que el envoltorio de styles.css).
+var knPC = window.matchMedia('(min-width:700px) and (pointer:fine)');
+function knAjustarCats() {
+  var w = document.getElementById('cats');
+  if (!w) return;
+  var chips = Array.prototype.slice.call(w.querySelectorAll('.cat[data-c]'));
+  var ver = w.querySelector('.ver-cats');
+  chips.forEach(function (b) { b.classList.remove('kn-fuera'); });
+  if (ver) ver.classList.remove('kn-fuera');
+  if (!knPC.matches) return;
+  var num = function (b) { var n = b.querySelector('.n'); return n ? Number(n.textContent) || 0 : 0; };
+  var todas = chips.filter(function (b) { return b.dataset.c === 'Todas'; })[0];
+  var resto = chips.filter(function (b) { return b !== todas; });
+  resto.sort(function (a, b) { return num(b) - num(a) || a.dataset.c.localeCompare(b.dataset.c, 'es'); });
+  var orden = (todas ? [todas] : []).concat(resto);
+  // Solo se mueven si el orden cambió: mover un botón con foco le quita el foco (Codex).
+  var actual = Array.prototype.slice.call(w.querySelectorAll('.cat[data-c]'));
+  if (orden.some(function (b, i) { return actual[i] !== b; })) orden.forEach(function (b) { w.insertBefore(b, ver || null); });
+  if (!ver) return;
+  if (!ver.querySelector('.kn-ver-n')) ver.insertAdjacentHTML('beforeend', '<span class="kn-ver-n"></span>');
+  ver.querySelector('.kn-ver-n').textContent = ' (' + resto.length + ')';
+  // Primero sin "Ver todas": si así caben todas, el botón no hace falta (Codex).
+  ver.classList.add('kn-fuera');
+  if (w.scrollWidth <= w.clientWidth + 1) { if (document.activeElement === ver) { var on = w.querySelector('.cat.on'); if (on) on.focus({ preventScroll: true }); } return; }
+  ver.classList.remove('kn-fuera');
+  // Se ocultan desde las de menos piezas; nunca "Todas" ni la seleccionada.
+  for (var i = resto.length - 1; i >= 0 && w.scrollWidth > w.clientWidth + 1; i--) {
+    if (!resto[i].classList.contains('on')) resto[i].classList.add('kn-fuera');
+  }
+  var a = document.activeElement;
+  if (a && a.classList && a.classList.contains('kn-fuera') && w.contains(a)) ver.focus({ preventScroll: true });
+}
+var knRenderCatsPC = renderCats;
+renderCats = function () { var r = knRenderCatsPC.apply(this, arguments); knAjustarCats(); return r; };
+(function () {
+  // El ajuste solo oculta botones dentro de la fila; no cambia el ancho de #cats, así que no se repite en bucle.
+  var w = document.getElementById('cats');
+  if (w && window.ResizeObserver) new ResizeObserver(function () { knAjustarCats(); }).observe(w);
+  else window.addEventListener('resize', knAjustarCats);
+  // Al pasar de PC a teléfono (o al revés) se vuelve a pintar: el teléfono recupera su orden alfabético y su botón (Codex).
+  if (knPC.addEventListener) knPC.addEventListener('change', function () { renderCats(); });
+})();
+// Al cerrar el mosaico, el foco vuelve a la fila (teclado).
+var knElegirCatBase = elegirCat;
+elegirCat = function () {
+  var r = knElegirCatBase.apply(this, arguments);
+  if (knPC.matches) { var on = document.querySelector('#cats .cat.on'); if (on) on.focus({ preventScroll: true }); }
+  return r;
+};
+var knCerrarCatsBase = cerrarCats;
+cerrarCats = function () {
+  var r = knCerrarCatsBase.apply(this, arguments);
+  var a = document.activeElement;
+  if (knPC.matches && (!a || a === document.body || a.closest('#sheet-cats'))) {
+    var v = document.querySelector('#cats .ver-cats:not(.kn-fuera)') || document.querySelector('#cats .cat.on');
+    if (v) v.focus({ preventScroll: true });
+  }
+  return r;
+};
