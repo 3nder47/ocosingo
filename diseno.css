@@ -94,7 +94,9 @@ body{background:var(--kn-bg);color:var(--kn-text);font-family:system-ui,-apple-s
 .gal-wrap .handle{background:var(--kn-divider)}
 .gal-wrap h3{color:var(--kn-text);text-shadow:none;margin-bottom:12px}
 .gal,.gal-wrap .gal{box-shadow:none;border-radius:20px}
-.gal-wrap .gal-track .thumb{aspect-ratio:16/10;max-height:240px}
+/* 14.10: la foto de la hoja de venta deja ver precio y pago (Codex); entera, sin recortar el producto. */
+#venta-body .gal-track .thumb{aspect-ratio:16/9;max-height:190px}
+#venta-body .gal-track .thumb img{object-fit:contain}
 .prod{background:var(--kn-tono);box-shadow:none;border:0!important;border-radius:20px}
 .field{margin-top:20px}
 .field label{color:var(--kn-muted);font-weight:700;letter-spacing:.04em}
@@ -356,3 +358,32 @@ body{background:var(--kn-bg);color:var(--kn-text);font-family:system-ui,-apple-s
   #cats .cat.kn-fuera{display:none}
   #cats .cat:focus-visible{outline:2px solid var(--kn-action);outline-offset:2px}
 }
+
+/* ---------- 14.10 · Rebaja en rojo con el monto (Alex: "−$100") y hoja de venta con precio, cantidad y entrega ---------- */
+.kn-pill-desc{display:inline-block;margin-left:6px;padding:1px 8px;border-radius:999px;background:var(--kn-danger);color:var(--kn-surface);
+  font-size:.75rem;font-weight:800;line-height:1.5;white-space:nowrap;vertical-align:middle;text-decoration:none;letter-spacing:0}
+.kn-opts3{flex-wrap:wrap}
+.kn-opts3 .opt{flex:1 1 30%;min-width:96px}
+.kn-otro{margin-top:10px}
+.kn-ayuda{display:block;margin:6px 4px 0;color:var(--kn-muted);font-size:.8125rem;font-weight:600}
+.kn-cant{display:flex;align-items:center;gap:14px}
+.kn-cant-b{width:52px;height:48px;border-radius:14px;border:1px solid var(--kn-control-border);background:var(--kn-surface);color:var(--kn-text);
+  font-size:1.5rem;font-weight:700;line-height:1;cursor:pointer}
+.kn-cant-b:disabled{background:var(--kn-disabled-bg);color:var(--kn-disabled-text);border-color:var(--kn-divider);cursor:default}
+.kn-cant b{min-width:2ch;text-align:center;font-size:1.5rem;font-weight:800;color:var(--kn-text)}
+.kn-cant small{color:var(--kn-muted);font-weight:600}
+.kn-falta-f .opt{border-color:var(--kn-danger)!important;box-shadow:0 0 0 3px var(--kn-danger-bg)}
+.calc.kn-resumen{display:block;padding:14px 16px}
+.calc.kn-resumen b{font-size:1rem;color:var(--kn-text)}
+.kn-r-t{font-size:.8125rem;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--kn-muted);margin-bottom:6px}
+.kn-r{display:flex;justify-content:space-between;gap:12px;padding:4px 0;font-size:.9375rem}
+.kn-r span{color:var(--kn-muted)}
+.kn-r-fuerte span{color:var(--kn-text)}
+.kn-r-total{margin-top:6px;padding-top:10px;border-top:1px solid var(--kn-divider)}
+.kn-r-total span{color:var(--kn-text);font-weight:700}
+.calc.kn-resumen .kn-r-total b{font-size:1.5rem;color:var(--kn-positive)}
+.calc.kn-resumen .kn-r-total.kn-neg b{color:var(--kn-danger)}
+.calc.kn-resumen.kn-neg b{color:var(--kn-text)}
+.kn-bajo{margin-top:12px;padding:12px 14px;border-radius:14px;background:var(--kn-danger-bg);color:var(--kn-danger);font-size:.875rem;font-weight:600;line-height:1.45}
+.kn-bajo b{display:block;font-size:.9375rem;font-weight:800;margin-bottom:2px;color:var(--kn-danger)!important}
+#venta-body>.kn-bajo{margin:0 0 12px}

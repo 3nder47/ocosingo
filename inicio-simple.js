@@ -572,7 +572,12 @@ function knTicketVenta(v) {
       dato('Vendió', knEsc(v.vendedor)) +
       dato('Pago', knEsc(v.metodoPago)) +
       dato('Mercancía de', knEsc(v.origen || 'Alex')) +
+      (v.tipoPrecio ? dato('Precio', { vigente: 'Vigente', costo: 'Al costo', acordado: 'Acordado' }[v.tipoPrecio] || '—') : '') +
+      (v.entrega ? dato('Entrega', v.entrega === 'envio' ? 'Envío' : 'Recoge en tienda') : '') +
     '</div>' +
+    // 14.10: una venta de varias piezas son varios folios; deshacer o anular aplica a todos (src/ventas.js).
+    (v.piezas > 1 ? '<div class="kn-des-txt kn-tk-nota" style="margin-top:0">Venta de ' + v.piezas + ' piezas: ' +
+      knEsc(v.folios[0] + ' a ' + v.folios[v.folios.length - 1]) + '. Cada folio es una pieza; abajo, las cuentas de esta.</div>' : '') +
     '<div class="kn-tk-corte" aria-hidden="true"></div>' +
     '<div class="kn-tk-lineas">' +
       linea('Precio de venta', knM(v.precio)) +
@@ -584,7 +589,8 @@ function knTicketVenta(v) {
   '</div>';
   if (propia && reciente && !v.corte) {
     html += '<button class="btn kn-tk-deshacer" onclick="knDeshacerVenta(\'' + knEsc(v.id) + '\',this)"><span>Deshacer venta</span></button>' +
-      '<div class="kn-des-txt kn-tk-nota">Disponible durante los primeros 30 minutos. La pieza regresa al inventario.</div>';
+      '<div class="kn-des-txt kn-tk-nota">Disponible durante los primeros 30 minutos. ' +
+      (v.piezas > 1 ? 'Se deshacen las ' + v.piezas + ' piezas y regresan al inventario.' : 'La pieza regresa al inventario.') + '</div>';
   } else if (alex) {
     // Pasados los 30 minutos (o ya en un corte), solo Alex anula, con motivo (Alex, 2026-11-14). Corregir = anular y
     // que quien vendió la registre de nuevo. Un corte con pagos no se modifica: el servidor lo rechaza.
@@ -592,7 +598,8 @@ function knTicketVenta(v) {
       '<input id="kn-motivo" class="kn-in" type="text" maxlength="200" autocomplete="off" enterkeyhint="done" placeholder="Ej. Método de pago incorrecto"></div>' +
       '<button class="btn kn-tk-deshacer" onclick="knAnularVenta(this)"><span>Anular venta</span></button>' +
       '<div class="kn-des-txt kn-tk-nota">' + (v.corte ? 'Incluida en el corte ' + knEsc(v.corte) + '. Si el corte tiene pagos, no se puede anular. ' : '') +
-      'La pieza regresa al inventario. Para corregirla, quien la vendió la registra de nuevo.</div></div>';
+      (v.piezas > 1 ? 'Se anulan las ' + v.piezas + ' piezas y regresan al inventario.' : 'La pieza regresa al inventario.') +
+      ' Para corregirla, quien la vendió la registra de nuevo.</div></div>';
   } else if (propia) {
     html += '<div class="kn-des-txt kn-tk-nota">' + (v.corte ? 'Esta venta ya está en el corte ' + knEsc(v.corte) + '.' : 'Pasaron más de 30 minutos desde la venta.') +
       ' Para anularla, solicítalo a Alex.</div>';
@@ -603,7 +610,7 @@ function knDeshacerVenta(folio, b) {
   var v = knBuscarVenta(folio) || state._knVentaAbierta, et = b && b.querySelector('span');
   if (!v || v.id !== folio || !b || b.disabled) return;
   if (!b.dataset.ok) { b.dataset.ok = '1'; et.textContent = 'Toca otra vez para deshacer'; buzz(12); return; }
-  knMandarAnulacion(v, {}, b, 'Deshacer venta', 'Deshaciendo…', 'Venta deshecha. La pieza regresó al inventario.');
+  knMandarAnulacion(v, {}, b, 'Deshacer venta', 'Deshaciendo…', v.piezas > 1 ? 'Venta deshecha. Las ' + v.piezas + ' piezas regresaron al inventario.' : 'Venta deshecha. La pieza regresó al inventario.');
 }
 function knAnularVenta(b) {
   var v = state._knVentaAbierta, et = b && b.querySelector('span'), inp = document.getElementById('kn-motivo');
@@ -614,7 +621,7 @@ function knAnularVenta(b) {
     toast('Escribe el motivo de la anulación', 'err'); delete b.dataset.ok; et.textContent = 'Anular venta'; return;
   }
   if (!b.dataset.ok) { b.dataset.ok = '1'; et.textContent = 'Toca otra vez para anular'; buzz(12); return; }
-  knMandarAnulacion(v, { motivo: motivo }, b, 'Anular venta', 'Anulando…', 'Venta anulada. La pieza regresó al inventario.');
+  knMandarAnulacion(v, { motivo: motivo }, b, 'Anular venta', 'Anulando…', v.piezas > 1 ? 'Venta anulada. Las ' + v.piezas + ' piezas regresaron al inventario.' : 'Venta anulada. La pieza regresó al inventario.');
 }
 // anularVenta nunca se reintenta (reglas del proyecto). Si se pierde la respuesta, se vuelve a leer todo antes de
 // afirmar nada (Codex).
@@ -634,7 +641,9 @@ function knMandarAnulacion(v, extra, b, textoBoton, textoEnvio, textoOk) {
   apiPost('anularVenta', cuerpo).then(function (r) {
     if (gen !== state._knGen) return;
     if (!r || !r.success) { toast((r && r.error) || 'No se pudo anular la venta', 'err'); regresar(); cargarDinero(); return; }
-    state.ventas = (state.ventas || []).filter(function (x) { return x.id !== folio; });
+    // Una venta de varias piezas sale completa de la lista (folios que confirma el servidor).
+    var fuera = (r.folios && r.folios.length ? r.folios : [folio]);
+    state.ventas = (state.ventas || []).filter(function (x) { return fuera.indexOf(x.id) < 0; });
     state._knVentaAbierta = null;
     olvidar();
     if (state._knHojaN === hoja) cerrarExp();
@@ -846,7 +855,7 @@ celebrar = function (id, p, ventaID, pendiente, resumen) {
     '<div class="kn-ok-cab"><span class="kn-ok-ic" aria-hidden="true">' + (pendiente ? '!' : '✓') + '</span>' +
     '<div><b id="kn-ok-t">' + (pendiente ? 'Venta guardada en el teléfono' : 'Venta registrada') + '</b>' +
     '<small>' + (pendiente ? 'Se enviará automáticamente cuando haya conexión' : knEsc(id || '')) + '</small></div></div>' +
-    (p ? '<div class="kn-ok-prod">' + thumb(p) + '<b>' + knEsc(p.descripcion) + '</b></div>' : '') +
+    (p ? '<div class="kn-ok-prod">' + thumb(p) + '<b>' + knEsc(p.descripcion) + (resumen && resumen.n > 1 ? ' × ' + resumen.n : '') + '</b></div>' : '') +
     (resumen ? '<div class="kn-ok-cifras">' +
       '<div><span>Cobro</span><b class="num">$' + money(resumen.precio) + '</b></div>' +
       (g != null ? '<div class="' + (g < 0 ? 'kn-neg' : 'kn-pos') + '"><span>Ganancia</span><b class="num">' + signo + '</b></div>' : '') +
@@ -937,13 +946,25 @@ function knVenderOtro() {
     var f = window[CIERRE[el.id]];
     if (typeof f === 'function') f(); else el.classList.add('hidden');
   };
+  // Una hoja que se abre mientras un Atrás propio sigue pendiente espera a que termine (14.10, visto en el arnés): al
+  // registrar una venta se cierra la hoja de venta (Atrás) y en el mismo instante se abre "Venta registrada"
+  // (pushState). El pushState se adelantaba al Atrás, el historial quedaba una entrada corto y "Cerrar" sacaba de la app.
+  var diferidas = [];
   var cambio = function (el) {
     var i = pila.indexOf(el.id);
-    if (abierta(el) && i < 0) { pila.push(el.id); history.pushState({ kn: el.id }, ''); }
+    if (abierta(el) && i < 0) {
+      if (ignorar > 0) { if (diferidas.indexOf(el) < 0) diferidas.push(el); return; }
+      pila.push(el.id); history.pushState({ kn: el.id }, '');
+    }
     else if (!abierta(el) && i > -1) { pila.splice(i, 1); ignorar++; history.back(); }
+    else if (!abierta(el)) { var d = diferidas.indexOf(el); if (d > -1) diferidas.splice(d, 1); }
   };
   window.addEventListener('popstate', function (e) {
-    if (ignorar > 0) { ignorar--; return; }
+    if (ignorar > 0) {
+      ignorar--;
+      if (!ignorar && diferidas.length) { var l = diferidas; diferidas = []; l.forEach(cambio); }
+      return;
+    }
     var id = pila.pop();
     // Entrada que quedó de antes de recargar (Codex): no hay hoja que cerrar; se sigue retrocediendo hasta una propia.
     if (!id) { if (e.state && e.state.kn) history.back(); return; }

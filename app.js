@@ -1,4 +1,4 @@
-const APP_VERSION='14.9';const APP_BUILD='05/12/2026 10:11';
+const APP_VERSION='14.10';const APP_BUILD='06/12/2026 12:57';
 /* Kiosko · lógica de la app. El markup vive en index.html y los estilos en styles.css.
    Este archivo debe cargarse después de config.js (OC_CONFIG). */
 
@@ -1078,7 +1078,7 @@ function pintarVentaBase(){
     outer.style.display=fotos.length?'none':'';outer.previousElementSibling.style.display=fotos.length?'none':'';
     body.innerHTML=`
       ${fotos.length?`<div class="gal-wrap" id="gal-wrap"><div class="gal-bg" id="gal-bg" style="background-image:url('${esc(fotos[0])}')"></div><div class="gal-tint"></div><div class="gal-fade"></div><div class="handle"></div><h3>Registrar venta</h3>${gal}</div>`:gal}
-      <div class="prod compact"><div style="min-width:0;flex:1"><b>${esc(p.descripcion)}</b><small style="display:block;color:var(--muted);font-weight:600;font-size:0.8125rem;margin-top:2px">Costo $${money(p.costoFinal)}</small>${stockLinea(p)}<div class="prod-actions"><button class="edit-link" onclick="compartirProducto(this)">↗ Compartir con foto</button>${esDeIrene(p)&&state.usuario==='Irene'?`<button class="edit-link" onclick="abrirEdicion()">✎ Editar o eliminar</button>`:''}</div></div><span class="p num">${knPrecioHTML(p,money)}${knConRebaja(p)?'<span class="kn-pill-rebaja">Rebaja</span>':''}</span></div>
+      <div class="prod compact"><div style="min-width:0;flex:1"><b>${esc(p.descripcion)}</b><small style="display:block;color:var(--muted);font-weight:600;font-size:0.8125rem;margin-top:2px">Costo $${money(p.costoFinal)}</small>${stockLinea(p)}<div class="prod-actions"><button class="edit-link" onclick="compartirProducto(this)">↗ Compartir con foto</button>${esDeIrene(p)&&state.usuario==='Irene'?`<button class="edit-link" onclick="abrirEdicion()">✎ Editar o eliminar</button>`:''}</div></div><span class="p num">${knPrecioHTML(p,money)}</span></div>
       ${typeof knFichaHTML==='function'?knFichaHTML(p):''}
       <div class="field"><label>Vendedor</label><div class="opts">${[state.usuario].map(v=>`<button class="opt ${state.vendedor===v?'on':''}" onclick="setVend('${v}')">${v}</button>`).join('')}</div></div>
       <div class="field"><label>Método de pago</label><div class="opts">
@@ -1163,23 +1163,23 @@ function setupHold(fn,id){
 function confirmarVenta(){
   if(state._knReg)return;state._knReg=true;
   const b=document.getElementById('hold');b.querySelector('span').textContent='Registrando…';
-  const resumen={precio:precioVenta()+(Number(state.cobro)||0),ganancia:gananciaEst()};resumen.hito=hitoVenta(resumen.ganancia);
-  const venta={ventaID:uuid(),descripcion:state.producto.descripcion,pid:state.producto.pid||'',precioVenta:state.precioTipo==='costo'?(Number(state.producto.costoFinal)||0):(Number(state.producto.precio)||''),vendedor:state.vendedor,metodoPago:state.metodo,cobroExtra:state.cobro||'',gastosExt:state.gastos||'',origen:state.producto.origen||'Alex'};
+  const knN=typeof knPiezas==='function'?knPiezas():1;const resumen={precio:Math.round((precioVenta()*knN+(Number(state.cobro)||0))*100)/100,ganancia:gananciaEst(),n:knN};resumen.hito=hitoVenta(resumen.ganancia);
+  const venta={ventaID:uuid(),descripcion:state.producto.descripcion,pid:state.producto.pid||'',precioVenta:state.precioTipo==='costo'?(Number(state.producto.costoFinal)||0):(Number(state.producto.precio)||''),vendedor:state.vendedor,metodoPago:state.metodo,cobroExtra:state.cobro||'',gastosExt:state.gastos||'',origen:state.producto.origen||'Alex'};if(typeof knVentaExtra==='function')Object.assign(venta,knVentaExtra());
   const galImg=document.querySelector('#gal .thumb img.ok')||document.querySelector('#venta-body .thumb img.ok');
   const origen=galImg?{rect:galImg.getBoundingClientRect(),src:galImg.src}:null;
   const restaurar=()=>{state._knReg=false;b.disabled=false;b.classList.remove('go');b.querySelector('span').textContent='Registrar venta';};
   const exito=(id,ventaID,pendiente)=>{
     state._knReg=false;cerrarVenta();
-    const vendido=state.producto;if(origen)vendido._fly=origen;
+    const vendido=state.producto;if(origen)vendido._fly=origen;vendido._n=Number(venta.cantidad)||1;
     state.dirty=true;state.catFirma='';   // fuerza datos frescos en la siguiente carga
     // descuenta 1 localmente para que el catálogo se vea al día aunque tarde la red
     const it=state.catalogo.find(x=>mismoProd(x,state.producto)&&x.categoria===state.producto.categoria);
-    if(it){it.stock--;if(it.stock<=0)state.catalogo=state.catalogo.filter(x=>x!==it);}
+    if(it){it.stock-=(Number(venta.cantidad)||1);if(it.stock<=0)state.catalogo=state.catalogo.filter(x=>x!==it);}
     celebrar(id,vendido,ventaID,pendiente,resumen);state.producto=null;state.vendedor=null;state.metodo=null;
   };
   apiPost('registrarVenta',{venta}).then(r=>{
-    if(r.success)exito(r.detalle.id,r.detalle.ventaID||venta.ventaID,false);
-    else{restaurar();toast(r.error||'No se pudo registrar','err');}
+    if(r.success&&knCantOk(venta,r))exito(r.detalle.id,r.detalle.ventaID||venta.ventaID,false);
+    else{restaurar();toast(r.error||(r.success?'La venta no se registró completa. Revisa Mis ventas antes de repetirla.':'No se pudo registrar'),'err');}
   }).catch(err=>{
     // El servidor la rechazó a propósito (sin stock, datos mal): no se guarda, se avisa.
     if(err.api&&err.tipo==='api'){restaurar();toast(err.message,'err');return;}
@@ -1240,17 +1240,17 @@ function deshacerVenta(){
   // Venta que todavía no salió del teléfono: se borra de la bandeja y listo, sin red.
   if(x.pendiente&&outboxLeer().some(y=>y.ventaID===x.ventaID)){
     outboxQuitar(x.ventaID);
-    if(x.p){x.p.stock=(Number(x.p.stock)||0)+1;if(!state.catalogo.includes(x.p))state.catalogo.push(x.p);}
+    if(x.p){x.p.stock=(Number(x.p.stock)||0)+(x.p._n||1);if(!state.catalogo.includes(x.p))state.catalogo.push(x.p);}
     state.dirty=true;state.catFirma='';
     state._exito=null;document.getElementById('success').classList.add('hidden');
-    toast('Venta deshecha, la pieza volvió al inventario','ok');cambiarVista(state.vista||'catalogo');return;
+    toast('Venta deshecha, '+(x.p&&x.p._n>1?'las piezas volvieron':'la pieza volvió')+' al inventario','ok');cambiarVista(state.vista||'catalogo');return;
   }
   apiPost('anularVenta',{id:x.id,ventaID:x.ventaID||'',origen:(x.p&&x.p.origen)||'Alex'}).then(r=>{
     if(!r.success){toast(r.error||'No se pudo deshacer','err');b.disabled=false;b.textContent='Deshacer';return;}
-    if(x.p){x.p.stock=(Number(x.p.stock)||0)+1;if(!state.catalogo.includes(x.p))state.catalogo.push(x.p);}
+    if(x.p){x.p.stock=(Number(x.p.stock)||0)+(x.p._n||1);if(!state.catalogo.includes(x.p))state.catalogo.push(x.p);}
     state.dirty=true;state.catFirma='';state.ventFirma='';
     state._exito=null;document.getElementById('success').classList.add('hidden');
-    toast('Venta deshecha, la pieza volvió al inventario','ok');cambiarVista(state.vista||'catalogo');
+    toast('Venta deshecha, '+(x.p&&x.p._n>1?'las piezas volvieron':'la pieza volvió')+' al inventario','ok');cambiarVista(state.vista||'catalogo');
   }).catch(err=>{toast(err.api?err.message:'Sin conexión, no se pudo deshacer','err');b.disabled=false;b.textContent='Deshacer';});
 }
 
@@ -1265,6 +1265,7 @@ function uuid(){
   if(window.crypto&&crypto.randomUUID)return crypto.randomUUID();
   return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,c=>{const r=Math.random()*16|0;return(c==='x'?r:(r&3|8)).toString(16);});
 }
+function knCantOk(v,r){const n=Number(v&&v.cantidad)||1;return n===1||!!(r&&r.detalle&&r.detalle.cantidad===n);}
 function outboxLeer(){try{return JSON.parse(localStorage.getItem(OUTBOX_KEY)||'[]');}catch(e){return[];}}
 function outboxGuardar(l){try{localStorage.setItem(OUTBOX_KEY,JSON.stringify(l));}catch(e){}renderOutbox();}
 function outboxQuitar(ventaID){outboxGuardar(outboxLeer().filter(x=>x.ventaID!==ventaID));}
@@ -1279,7 +1280,7 @@ function outboxAgregar(venta,p){
 function aplicarOutbox(catalogo){
   const l=outboxLeer();if(!l.length)return catalogo;
   const out=catalogo.map(p=>Object.assign({},p));
-  l.forEach(x=>{const it=out.find(p=>mismoProd(p,x.prod)&&p.categoria===x.prod.categoria);if(it)it.stock--;});
+  l.forEach(x=>{const it=out.find(p=>mismoProd(p,x.prod)&&p.categoria===x.prod.categoria);if(it)it.stock-=(Number(x.venta&&x.venta.cantidad)||1);});
   return out.filter(p=>p.stock>0);
 }
 let _enviando=false;
@@ -1295,7 +1296,8 @@ async function enviarPendientes(){
       if(Date.now()-x.creada<12000)continue;      // respeta la ventana de "Deshacer"
       try{
         const r=await apiPost('registrarVenta',{venta:Object.assign({},x.venta,{creada:x.creada})});
-        if(r.success){outboxQuitar(x.ventaID);ok++;}
+        if(r.success&&knCantOk(x.venta,r)){outboxQuitar(x.ventaID);ok++;}
+        else if(r.success)marcarError_(x.ventaID,'La venta no se registró completa. Revisa Mis ventas antes de repetirla.');
         else marcarError_(x.ventaID,r.error||'El servidor no aceptó la venta');
       }catch(err){
         if(err.api&&err.tipo==='api')marcarError_(x.ventaID,err.message);
@@ -1326,7 +1328,7 @@ function abrirOutbox(){
   const hh=t=>new Date(t).toLocaleTimeString('es-MX',{hour:'2-digit',minute:'2-digit'});
   document.getElementById('outbox-body').innerHTML=l.length?l.map(x=>`
     <div class="group" style="margin-bottom:10px">
-      <div class="row plain" style="align-items:flex-start">${thumb(x.prod)}<div class="t"><b>${esc(x.prod.descripcion)}</b><small>${esc(x.venta.vendedor)} · ${diaLabel(x.creada)} ${hh(x.creada)}${x.venta.metodoPago?' · '+esc(x.venta.metodoPago):''}</small>${x.error?`<small style="color:var(--danger);font-weight:700;white-space:normal">${esc(x.error)}</small>`:'<small>Esperando señal</small>'}</div><div class="v num">$${pesos(x.venta.precioVenta||x.prod.precio||0)}</div></div>
+      <div class="row plain" style="align-items:flex-start">${thumb(x.prod)}<div class="t"><b>${esc(x.prod.descripcion)}${Number(x.venta.cantidad)>1?' × '+Number(x.venta.cantidad):''}</b><small>${esc(x.venta.vendedor)} · ${diaLabel(x.creada)} ${hh(x.creada)}${x.venta.metodoPago?' · '+esc(x.venta.metodoPago):''}</small>${x.error?`<small style="color:var(--danger);font-weight:700;white-space:normal">${esc(x.error)}</small>`:'<small>Esperando señal</small>'}</div><div class="v num">$${pesos(x.venta.precioVenta||x.prod.precio||0)}</div></div>
       ${x.error?`<div class="det-btn" style="padding:0 14px 12px;margin:0"><button class="btn primary" onclick="reintentarPendiente('${x.ventaID}')">Reintentar</button><button class="btn ghost" style="color:var(--danger)" onclick="descartarPendiente('${x.ventaID}')">Descartar</button></div>`:''}
     </div>`).join('')
   :vacio('leaf','Nada pendiente','Todas las ventas ya están en el servidor.');
@@ -1882,7 +1884,8 @@ function cerrarUsuarios(){document.getElementById('sheet-usuario').classList.add
 
 /* ---------- UTILS ---------- */
 function knConRebaja(p){return Number(p&&p.antes)>Number(p&&p.precio);}
-function knPrecioHTML(p,fmt){fmt=fmt||precio;return '$'+fmt(p.precio)+(knConRebaja(p)?' <s class="kn-antes">$'+fmt(p.antes)+'</s>':'');}
+function knPrecioHTML(p,fmt){fmt=fmt||precio;return '$'+fmt(p.precio)+(knConRebaja(p)?' <s class="kn-antes">$'+fmt(p.antes)+'</s>'+knPillDesc(p):'');}
+function knPillDesc(p){return knConRebaja(p)?' <span class="kn-pill-desc">−$'+precio(Number(p.antes)-Number(p.precio))+'</span>':'';}
 function money(n){return(Number(n)||0).toLocaleString('es-MX',{minimumFractionDigits:2,maximumFractionDigits:2});}
 /* Resúmenes sin centavos: menos dígitos, lectura más rápida. Los centavos quedan solo en el detalle de cada venta. */
 function pesos(n){return Math.round(Number(n)||0).toLocaleString('es-MX',{maximumFractionDigits:0});}

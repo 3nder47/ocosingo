@@ -82,12 +82,18 @@
       return '<span>' + punto(v.color) + esc(v.color || '') + ' ' + v.stock + '</span>';
     }).join('') + '</div>';
   }
-  // Rebaja (14.5): producto suelto con el normal tachado; modelo con el normal tachado si algún color está en rebaja.
+  // Rebaja (14.5): producto suelto con el normal tachado. Modelo (14.10, Codex): tachado y "−$N" solo si el color del
+  // precio mostrado está en rebaja; antes se tachaba el precio normal más alto de los colores aunque ninguno estuviera
+  // rebajado. Si solo otro color lo está, "Rebaja" sin monto (no se le atribuye al precio mostrado).
   function precioSuelto(p) { return typeof knPrecioHTML === 'function' ? knPrecioHTML(p) : '$' + precio(p.precio); }
+  function enRebaja(v) { return Number(v.antes) > Number(v.precio); }
   function precioTarjeta(t) {
-    var normal = Math.max.apply(null, t.vars.map(function (v) { return Number(v.antes) || Number(v.precio); }));
+    var rep = t.vars.filter(function (v) { return Number(v.precio) === t.precio && enRebaja(v); })
+      .sort(function (a, b) { return Number(b.antes) - Number(a.antes); })[0];
+    var otra = !rep && t.vars.some(enRebaja);
     return (t.desde ? '<span class="vc-desde">desde</span>' : '') + '$' + precio(t.precio) +
-      (normal > t.precio ? ' <s class="kn-antes">$' + precio(normal) + '</s>' : '');
+      (rep ? ' <s class="kn-antes">$' + precio(rep.antes) + '</s> <span class="kn-pill-desc">−$' + precio(Number(rep.antes) - Number(rep.precio)) + '</span>' : '') +
+      (otra ? ' <span class="kn-pill-desc">Rebaja</span>' : '');
   }
   function toque(t) {
     return t.tipo === 'm' ? 'vcTocar(this.dataset.k)" data-k="' + esc(t.k)
@@ -135,7 +141,7 @@
       return '<div class="row plain tap" data-pid="' + esc(v.pid) + '" data-o="' + esc(v.origen || '') + '" onclick="vcElegir(this.dataset.pid,this.dataset.o)">' +
         thumb(v) + '<div class="t"><b>' + punto(v.color) + ' ' + esc(v.color || v.descripcion) + (actual ? ' <small>· el actual</small>' : '') + '</b>' +
         '<small>' + v.stock + (Number(v.stock) === 1 ? ' disponible' : ' disponibles') + '</small></div>' +
-        '<div class="v pos num">$' + precio(v.precio) + (v.antes ? ' <small style="text-decoration:line-through;opacity:.6">$' + precio(v.antes) + '</small>' : '') + '</div></div>';
+        '<div class="v pos num">$' + precio(v.precio) + (enRebaja(v) ? ' <small style="text-decoration:line-through;opacity:.6">$' + precio(v.antes) + '</small> <span class="kn-pill-desc">−$' + precio(Number(v.antes) - Number(v.precio)) + '</span>' : '') + '</div></div>';
     }).join('') + '</div>';
     hoja.classList.remove('hidden');
     hoja.querySelector('.sheet').scrollTo({ top: 0 });
